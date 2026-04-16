@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pong Game | Hans Lucas</title>
+  <style>
+    /* ---- PAGE STYLES ---- */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #1a1a2e;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: 'Arial', sans-serif;
+      color: #ffffff;
+    }
+
+    h1 {
+      font-size: 2.5em;
+      color: #f5a623;
+      margin-bottom: 5px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      color: #aaaaaa;
+      margin-bottom: 20px;
+      font-size: 0.95em;
+    }
+
+    /* ---- SCORE BOARD ---- */
+    .scoreboard {
+      display: flex;
+      gap: 60px;
+      margin-bottom: 15px;
+    }
+
+    .score-box {
+      text-align: center;
+    }
+
+    .score-box .label {
+      font-size: 0.85em;
+      color: #aaaaaa;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+
+    .score-box .score {
+      font-size: 3em;
+      font-weight: bold;
+      color: #f5a623;
+    }
+
+    /* ---- CANVAS (the game area) ---- */
+    canvas {
+      background-color: #000000;
+      border: 3px solid #f5a623;
+      border-radius: 8px;
+      display: block;
+    }
+
+    /* ---- CONTROLS INFO ---- */
+    .controls {
+      margin-top: 20px;
+      text-align: center;
+      color: #aaaaaa;
+      font-size: 0.9em;
+      line-height: 2;
+    }
+
+    .controls span {
+      color: #f5a623;
+      font-weight: bold;
+    }
+
+    /* ---- BUTTONS ---- */
+    .btn-group {
+      margin-top: 20px;
+      display: flex;
+      gap: 15px;
+    }
+
+    button {
+      padding: 12px 30px;
+      background-color: #f5a623;
+      color: #1a1a2e;
+      border: none;
+      border-radius: 5px;
+      font-size: 1em;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    button:hover {
+      background-color: #e59400;
+    }
+
+    button.secondary {
+      background-color: transparent;
+      color: #f5a623;
+      border: 2px solid #f5a623;
+    }
+
+    button.secondary:hover {
+      background-color: #f5a62322;
+    }
+
+    /* ---- MESSAGE OVERLAY ---- */
+    #message {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background-color: rgba(0,0,0,0.85);
+      color: #f5a623;
+      font-size: 1.8em;
+      font-weight: bold;
+      padding: 20px 40px;
+      border-radius: 10px;
+      border: 2px solid #f5a623;
+      pointer-events: none;
+      display: none;
+      text-align: center;
+      z-index: 10;
+      white-space: nowrap;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+    }
+
+    /* ---- BACK LINK ---- */
+    .back-link {
+      margin-top: 30px;
+      color: #aaaaaa;
+      text-decoration: none;
+      font-size: 0.9em;
+    }
+
+    .back-link:hover {
+      color: #f5a623;
+    }
+
+    /* ---- DIFFICULTY SELECTOR ---- */
+    .difficulty {
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.9em;
+      color: #aaaaaa;
+    }
+
+    .difficulty label {
+      color: #f5a623;
+      font-weight: bold;
+    }
+
+    select {
+      background-color: #0f3460;
+      color: #ffffff;
+      border: 1px solid #f5a623;
+      padding: 5px 10px;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>🏓 Pong</h1>
+  <p class="subtitle">Classic Arcade Game — Built by Hans Lucas</p>
+
+  <!-- SCOREBOARD -->
+  <div class="scoreboard">
+    <div class="score-box">
+      <div class="label">You</div>
+      <div class="score" id="playerScore">0</div>
+    </div>
+    <div class="score-box">
+      <div class="label">CPU</div>
+      <div class="score" id="cpuScore">0</div>
+    </div>
+  </div>
+
+  <!-- DIFFICULTY -->
+  <div class="difficulty">
+    <label>Difficulty:</label>
+    <select id="difficulty">
+      <option value="easy">Easy</option>
+      <option value="medium" selected>Medium</option>
+      <option value="hard">Hard</option>
+    </select>
+  </div>
+
+  <!-- GAME CANVAS -->
+  <div class="canvas-wrapper">
+    <canvas id="pongCanvas" width="700" height="450"></canvas>
+    <div id="message">Press START to Play!</div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <span>W</span> / <span>S</span> — Move Paddle &nbsp;|&nbsp;
+    <span>↑</span> / <span>↓</span> Arrow Keys also work &nbsp;|&nbsp;
+    First to <span>7</span> wins!
+  </div>
+
+  <!-- BUTTONS -->
+  <div class="btn-group">
+    <button onclick="startGame()">▶ Start</button>
+    <button class="secondary" onclick="resetGame()">↺ Reset</button>
+  </div>
+
+  <!-- BACK LINK -->
+  <a href="fromscratch.html" class="back-link">← Back to Hans's Page</a>
+
+  <!-- GAME SCRIPT -->
+  <script>
+    const canvas = document.getElementById('pongCanvas');
+    const ctx = canvas.getContext('2d');
+    const messageBox = document.getElementById('message');
+    const playerScoreEl = document.getElementById('playerScore');
+    const cpuScoreEl = document.getElementById('cpuScore');
+
+    const WINNING_SCORE = 7;
+    const PADDLE_WIDTH = 12;
+    const PADDLE_HEIGHT = 80;
+
+    let gameRunning = false;
+    let animationId;
+
+    // ---- GAME OBJECTS ----
+    let player = {
+      x: 20,
+      y: canvas.height / 2 - PADDLE_HEIGHT / 2,
+      width: PADDLE_WIDTH,
+      height: PADDLE_HEIGHT,
+      color: '#f5a623',
+      score: 0,
+      dy: 0
+    };
+
+    let cpu = {
+      x: canvas.width - 20 - PADDLE_WIDTH,
+      y: canvas.height / 2 - PADDLE_HEIGHT / 2,
+      width: PADDLE_WIDTH,
+      height: PADDLE_HEIGHT,
+      color: '#e94560',
+      score: 0,
+      speed: 4
+    };
+
+    let ball = {
+      x: canvas.width / 2,
+      y: canvas.height / 2,
+      radius: 10,
+      speed: 5,
+      dx: 5,
+      dy: 3,
+      color: '#ffffff'
+    };
+
+    // ---- DIFFICULTY SETTINGS ----
+    function applyDifficulty() {
+      const level = document.getElementById('difficulty').value;
+      if (level === 'easy') {
+        cpu.speed = 2.5;
+        ball.speed = 4;
+      } else if (level === 'medium') {
+        cpu.speed = 4;
+        ball.speed = 5;
+      } else {
+        cpu.speed = 6;
+        ball.speed = 7;
+      }
+      ball.dx = ball.speed;
+      ball.dy = 3;
+    }
+
+    // ---- KEYBOARD INPUT ----
+    const keys = {};
+    document.addEventListener('keydown', e => keys[e.key] = true);
+    document.addEventListener('keyup', e => keys[e.key] = false);
+
+    function handlePlayerInput() {
+      if ((keys['w'] || keys['W'] || keys['ArrowUp']) && player.y > 0) {
+        player.y -= 7;
+      }
+      if ((keys['s'] || keys['S'] || keys['ArrowDown']) && player.y + player.height < canvas.height) {
+        player.y += 7;
+      }
+    }
+
+    // ---- CPU AI ----
+    function moveCPU() {
+      const cpuCenter = cpu.y + cpu.height / 2;
+      if (cpuCenter < ball.y - 10) {
+        cpu.y += cpu.speed;
+      } else if (cpuCenter > ball.y + 10) {
+        cpu.y -= cpu.speed;
+      }
+      cpu.y = Math.max(0, Math.min(canvas.height - cpu.height, cpu.y));
+    }
+
+    // ---- BALL MOVEMENT ----
+    function moveBall() {
+      ball.x += ball.dx;
+      ball.y += ball.dy;
+
+      // Top / Bottom wall bounce
+      if (ball.y - ball.radius <= 0 || ball.y + ball.radius >= canvas.height) {
+        ball.dy *= -1;
+      }
+
+      // Player paddle collision
+      if (
+        ball.x - ball.radius <= player.x + player.width &&
+        ball.y >= player.y &&
+        ball.y <= player.y + player.height &&
+        ball.dx < 0
+      ) {
+        ball.dx *= -1.05;
+        let hitPos = (ball.y - (player.y + player.height / 2)) / (player.height / 2);
+        ball.dy = hitPos * 6;
+      }
+
+      // CPU paddle collision
+      if (
+        ball.x + ball.radius >= cpu.x &&
+        ball.y >= cpu.y &&
+        ball.y <= cpu.y + cpu.height &&
+        ball.dx > 0
+      ) {
+        ball.dx *= -1.05;
+        let hitPos = (ball.y - (cpu.y + cpu.height / 2)) / (cpu.height / 2);
+        ball.dy = hitPos * 6;
+      }
+
+      // Cap ball speed
+      const maxSpeed = 15;
+      ball.dx = Math.max(-maxSpeed, Math.min(maxSpeed, ball.dx));
+      ball.dy = Math.max(-maxSpeed, Math.min(maxSpeed, ball.dy));
+
+      // Player scores (ball passes CPU)
+      if (ball.x + ball.radius > canvas.width) {
+        player.score++;
+        playerScoreEl.textContent = player.score;
+        if (player.score >= WINNING_SCORE) {
+          endGame('🎉 You Win!');
+        } else {
+          resetBall(1);
+        }
+      }
+
+      // CPU scores (ball passes player)
+      if (ball.x - ball.radius < 0) {
+        cpu.score++;
+        cpuScoreEl.textContent = cpu.score;
+        if (cpu.score >= WINNING_SCORE) {
+          endGame('💻 CPU Wins!');
+        } else {
+          resetBall(-1);
+        }
+      }
+    }
+
+    // ---- RESET BALL TO CENTER ----
+    function resetBall(direction) {
+      ball.x = canvas.width / 2;
+      ball.y = canvas.height / 2;
+      applyDifficulty();
+      ball.dx = ball.speed * direction;
+      ball.dy = (Math.random() * 4) - 2;
+    }
+
+    // ---- DRAW FUNCTIONS ----
+    function drawRect(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, h);
+    }
+
+    function drawCircle(x, y, r, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawDottedLine() {
+      ctx.setLineDash([10, 10]);
+      ctx.strokeStyle = '#333333';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(canvas.width / 2, 0);
+      ctx.lineTo(canvas.width / 2, canvas.height);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    function draw() {
+      // Clear
+      drawRect(0, 0, canvas.width, canvas.height, '#000000');
+      // Center line
+      drawDottedLine();
+      // Paddles
+      drawRect(player.x, player.y, player.width, player.height, player.color);
+      drawRect(cpu.x, cpu.y, cpu.width, cpu.height, cpu.color);
+      // Ball
+      drawCircle(ball.x, ball.y, ball.radius, ball.color);
+    }
+
+    // ---- GAME LOOP ----
+    function gameLoop() {
+      handlePlayerInput();
+      moveCPU();
+      moveBall();
+      draw();
+      animationId = requestAnimationFrame(gameLoop);
+    }
+
+    // ---- START GAME ----
+    function startGame() {
+      if (gameRunning) return;
+      applyDifficulty();
+      messageBox.style.display = 'none';
+      gameRunning = true;
+      gameLoop();
+    }
+
+    // ---- END GAME ----
+    function endGame(msg) {
+      gameRunning = false;
+      cancelAnimationFrame(animationId);
+      messageBox.textContent = msg;
+      messageBox.style.display = 'block';
+    }
+
+    // ---- RESET GAME ----
+    function resetGame() {
+      gameRunning = false;
+      cancelAnimationFrame(animationId);
+      player.score = 0;
+      cpu.score = 0;
+      playerScoreEl.textContent = '0';
+      cpuScoreEl.textContent = '0';
+      player.y = canvas.height / 2 - PADDLE_HEIGHT / 2;
+      cpu.y = canvas.height / 2 - PADDLE_HEIGHT / 2;
+      resetBall(1);
+      draw();
+      messageBox.textContent = 'Press START to Play!';
+      messageBox.style.display = 'block';
+    }
+
+    // ---- INITIAL DRAW ----
+    applyDifficulty();
+    draw();
+    messageBox.style.display = 'block';
+  </script>
+
+</body>
+</html>
